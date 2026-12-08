@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GDPR Article 30 records of processing, kept as code</title>
+  <meta name="description" content="How a software team can keep a GDPR Article 30 record of processing activities in version control, with the fields auditors actually ask for.">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Priyanshu Singh">
+</head>
+<body>
+  <article>
+    <h1>GDPR Article 30 records of processing, kept as code</h1>
+    <p>Published 8 December 2026 by <a href="https://itio.in/">ITIO Innovex</a>.</p>
+
+    <p>Article 30 of the UK and EU GDPR asks most organisations to keep a record of processing activities. Controllers record why they process personal data, whose data it is, who receives it, how long it is kept, and which security measures apply. Processors record the processing they carry out for each client, the transfers they make, and a general description of their safeguards. The obligation is not a certificate. It is a living inventory, and it is one of the first documents a supervisory authority or a customer security review will ask to see.</p>
+
+    <p>Most teams start in a spreadsheet. That works for a company with a dozen processes and one person who knows them all. It fails once product, support, billing, and a few vendors each change the way data moves. The spreadsheet is exported, emailed, and quietly diverged from production. Six months later the record says analytics is hosted in one region, while the application is sending events to another. The record is then worse than missing, because someone will rely on it.</p>
+
+    <p>A practical fix for an engineering organisation is to treat the record as code. Not as a legal brief checked into a repository, and not as a dump of personal data. As a small set of structured files that describe each processing activity, reviewed in the same pull request that changes the system.</p>
+
+    <h2>What the record has to contain</h2>
+    <p>For a controller, Article 30(1) expects the name and contact details of the controller and, where they exist, the joint controller, the representative, and the data protection officer. Each activity then needs its purposes, the categories of data subjects and personal data, the categories of recipients including processors, transfers to a third country or an international organisation, the envisaged time limits for erasure, and a general description of the technical and organisational security measures.</p>
+    <p>A processor’s record under Article 30(2) is narrower. It names the processor and each controller on whose behalf processing is carried out, the categories of processing, transfers, and the same general description of security measures. If you are both, and many software companies are, you keep both views. You are a controller for your own employees, website enquiries, and billing contacts. You are a processor for the customer content you host. Mixing those into one row is how records become arguments later.</p>
+    <h2>What does not belong in the repository</h2>
+    <p>The record describes categories. It does not list customers, employees, or ticket contents. A file that says “support tickets: name, email address, free-text description of the issue, retained for 24 months” is an Article 30 entry. A file that pastes those tickets is a personal-data breach waiting for the next clone of the repository. Keep samples and production extracts out. Special category data needs the same restraint in the wording: state the category and the purpose, and keep a customer’s legal name in the contract workspace if this repository is widely readable.</p>
+
+    <h2>A shape engineers will fill in</h2>
+    <p>One file per activity is enough. A database row is also fine if the change still goes through review. The fields that stop an audit conversation are ordinary and worth keeping ordinary:</p>
+    <ul>
+      <li>Activity id and a plain-language name, stable enough to survive a rename of the service.</li>
+      <li>Role: controller, processor, or both, and the controller you act for when you are the processor.</li>
+      <li>Purpose, written as a sentence a product manager will recognise.</li>
+      <li>Lawful basis for controller processing. If the basis is legitimate interests, link to the assessment rather than pasting it in full.</li>
+      <li>Categories of data subjects and of personal data, with special category data and children’s data called out when they are present.</li>
+      <li>Recipients: named internal teams and named processors. “Cloud providers” is not a recipient. The vendor and the service are.</li>
+      <li>Where processing happens, and the transfer tool you actually use: an adequacy decision, standard contractual clauses, or another mechanism. Name the country. A region label in a cloud console is not always the country where support staff can open a ticket.</li>
+      <li>Retention: a number, a unit, and the event that starts the clock. “Until we delete it” is not a time limit.</li>
+      <li>Security measures at a general level: encryption, access control, logging, backup, and the vendor assurance you rely on. Article 30 asks for a general description, not the full control matrix.</li>
+      <li>The owning team, and the date the file was last compared with the running system.</li>
+    </ul>
+    <h2>Tie the change to the pull request</h2>
+    <p>The record stays true only if it changes with the behaviour. A useful rule fits in a contributing guide. If a pull request adds a kind of personal data, a recipient, a country, or a retention period, it updates the matching activity file. If it does none of those, the pull request says so in one line, and reviewers may still ask where the data goes.</p>
+    <p>Two roles review it. An engineer checks that the file matches the code they are about to merge. Someone who owns privacy checks purpose, lawful basis, and retention on a schedule, and on any pull request that changes those three. A CODEOWNERS entry on the records directory is enough to put those pull requests in the right queue. They do not need to approve a dependency bump.</p>
+
+    <h2>Retention, vendors, and transfers</h2>
+    <p>Retention is where records and production drift furthest apart. Name the job that deletes the data, or the human process if deletion is still manual. “24 months, then the nightly purge in the billing service” can be checked. “In line with our policy” cannot. If the purge job does not exist yet, say that deletion is manual and name the owner. A known gap can be scheduled. A vague sentence gets rediscovered during an incident.</p>
+    <p>Vendors belong in the record as recipients, and they also belong in your Article 28 contracts. The record does not replace the contract. It should agree with it. When a vendor is added, record the legal name, the service, the data categories they see, and whether they may appoint sub-processors. If engineering is about to send production traffic before procurement has signed, add the recipient and mark the contract as pending. Leaving the recipient off the list is the worse error.</p>
+    <p>If support staff in a third country can open a production admin tool, that is a transfer, even when the database region is in the EU. Write the access path. Teams that only document the database region under-report the processing a regulator asks about first: who can see the data.</p>
+
+    <h2>Review, and what an audit actually checks</h2>
+    <p>A yearly read of the whole record is the floor, and it is too slow on its own for a product that ships weekly. Use two clocks. The pull request covers changes in code. A quarterly review covers activities that did not change in code but did change in practice: a new report export, a vendor’s sub-processor list, a backup held longer than the application data. Update the reviewed date only when someone has compared the file with the running system. Use git history as the changelog. “When did we start sending this field to the email provider?” should be the commit that added the recipient.</p>
+    <p>An auditor is usually checking three things. Does the record cover the processing you actually do? Does a sample match reality? Can you show that it is maintained? History answers the third question if the commits are real. For the first two, pick three activities before the meeting, trace one field from the interface to the store and to each recipient, and confirm the retention job last ran.</p>
+    <h2>Where to start</h2>
+    <p>The hard part is not the file format. It is deciding the purpose, the basis, and the retention with people who can change the product, then keeping that decision next to the code. Teams that already have a data protection officer still lose months translating between a legal register and a system diagram that nobody owns. If you want that translation done with the engineers who ship the service, look at <a href="https://itio.in/gdpr-compliance-services">GDPR compliance work that starts from the systems you already run</a>, including the Article 30 record, the vendor list, and the transfer notes that have to match it.</p>
+    <p>Start with ten activities, not the whole company: the product database, the support desk, billing, the email provider, the error tracker, the HR system, recruiting, office access logs, the backup location, and the analytics pipeline. Write them in the shape above and put them in review. After a month you will know whether the record is something the team updates, or something that gets refreshed once a year. Only the first of those will survive the next security questionnaire.</p>
+  </article>
+</body>
+</html>
